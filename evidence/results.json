@@ -1,0 +1,177 @@
+[
+  {
+    "step": "desktop: login page renders",
+    "ok": true,
+    "note": ""
+  },
+  {
+    "step": "bad password rejected",
+    "ok": true,
+    "note": ""
+  },
+  {
+    "step": "staff: dashboard",
+    "ok": true,
+    "note": ""
+  },
+  {
+    "step": "staff: no admin pages",
+    "ok": true,
+    "note": ""
+  },
+  {
+    "step": "admin: signed in",
+    "ok": true,
+    "note": ""
+  },
+  {
+    "step": "sign-out button text readable",
+    "ok": true,
+    "note": ""
+  },
+  {
+    "step": "admin: sees admin pages",
+    "ok": true,
+    "note": ""
+  },
+  {
+    "step": "open booking",
+    "ok": true,
+    "note": ""
+  },
+  {
+    "step": "book existing patient (model prediction)",
+    "ok": true,
+    "note": ""
+  },
+  {
+    "step": "booking shows risk result",
+    "ok": true,
+    "note": ""
+  },
+  {
+    "step": "SHAP explanation after booking",
+    "ok": true,
+    "note": ""
+  },
+  {
+    "step": "SHAP table visible",
+    "ok": true,
+    "note": ""
+  },
+  {
+    "step": "book another",
+    "ok": true,
+    "note": ""
+  },
+  {
+    "step": "book NEW patient",
+    "ok": true,
+    "note": ""
+  },
+  {
+    "step": "new patient booked",
+    "ok": true,
+    "note": ""
+  },
+  {
+    "step": "appointment list",
+    "ok": true,
+    "note": ""
+  },
+  {
+    "step": "list CSV downloads",
+    "ok": true,
+    "note": "33 lines"
+  },
+  {
+    "step": "run risk check on unassessed appointment",
+    "ok": true,
+    "note": ""
+  },
+  {
+    "step": "update status",
+    "ok": true,
+    "note": ""
+  },
+  {
+    "step": "waitlist page",
+    "ok": true,
+    "note": ""
+  },
+  {
+    "step": "analytics page",
+    "ok": true,
+    "note": ""
+  },
+  {
+    "step": "analytics has charts",
+    "ok": true,
+    "note": "6 plotly charts"
+  },
+  {
+    "step": "analytics tab: trends",
+    "ok": true,
+    "note": ""
+  },
+  {
+    "step": "trends charts",
+    "ok": true,
+    "note": "6"
+  },
+  {
+    "step": "analytics tab: overview",
+    "ok": true,
+    "note": ""
+  },
+  {
+    "step": "analytics CSV (all appointments)",
+    "ok": true,
+    "note": ""
+  },
+  {
+    "step": "model page",
+    "ok": true,
+    "note": ""
+  },
+  {
+    "step": "model page shows 62.36 / 73.65",
+    "ok": true,
+    "note": ""
+  },
+  {
+    "step": "model tab Why Random Forest",
+    "ok": true,
+    "note": ""
+  },
+  {
+    "step": "model tab Factors influencing predictions",
+    "ok": true,
+    "note": ""
+  },
+  {
+    "step": "dataset information",
+    "ok": true,
+    "note": ""
+  },
+  {
+    "step": "dataset page discloses Brazil 2016",
+    "ok": true,
+    "note": ""
+  },
+  {
+    "step": "activity log",
+    "ok": true,
+    "note": ""
+  },
+  {
+    "step": "mobile: login page renders",
+    "ok": true,
+    "note": ""
+  },
+  {
+    "step": "mobile: signed in",
+    "ok": true,
+    "note": ""
+  }
+]
