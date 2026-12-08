@@ -1,4 +1,6 @@
-# Test report
+# Validation report
+
+Final validation of branch `fix/final-submission` (base: `main` @ `7f178ad`). Every result below was produced by running the command or test named; items not run are listed under "blocked" and "not performed". This is a technical software check, **not** a clinical validation of the model.
 
 Environment actually used: Python 3.13.18, pandas 3.0.5, numpy 2.5.3, scikit-learn 1.9.1, joblib 1.6.0 (Linux sandbox).
 **This is not the deployment stack** (Streamlit Cloud: Python 3.12 with the pins in `app/requirements.txt`: pandas 2.2.3, numpy 2.1.3,
@@ -21,7 +23,10 @@ scikit-learn 1.6.1, streamlit 1.41.1, plotly 5.24.1, shap 0.54.1). Streamlit, pl
 
 \*This proves the page code runs without exceptions and behaves as intended through the workflows. It is **not** a real Streamlit run: nothing was rendered.
 
-Totals: 40 unit tests OK, 39/39 harness checks, smoke test PASS.
+| 12 | Documentation check: 49 file/link references in the READMEs, model card, checklist and docs resolved against the repository tree (the only unresolved ones are the model file, which lives in Release `v1.0.0`, and two files the changelog says were removed) | PASS |
+| 13 | Dependency coverage: every third-party package imported by `app/` and `tests/` (joblib, numpy, pandas, plotly, shap, scikit-learn, streamlit) is pinned in `app/requirements.txt` | PASS |
+
+Totals: 40 unit tests OK, 39/39 harness checks, smoke test PASS, documentation and dependency-coverage checks PASS.
 
 ## Tests that failed (and were fixed)
 - CSV formula protection **failed on first run** with pandas 3: text columns use a `str` dtype that my check skipped, so `=...` cells were not neutralised. Fixed to be dtype-independent; passes now. (With the pinned pandas 2.2.3 the original check would have worked; the fix removes the version dependence.)
@@ -42,4 +47,4 @@ Totals: 40 unit tests OK, 39/39 harness checks, smoke test PASS.
 
 ## Why not "all green"
 Passing here means the logic, model, checksum and database behave correctly under newer libraries. The remaining risk is the
-Streamlit Cloud build (Python 3.12 + pins) and real rendering, so follow the verification steps in `docs/DEPLOYMENT_STEPS.md` after deploying.
+Streamlit Cloud build (Python 3.12 + pins) and real rendering, so follow the verification steps in `docs/DEPLOYMENT_STEPS.md` and `app/DEPLOYMENT_CHECKLIST.md` after deploying.

@@ -16,7 +16,7 @@ AI-assisted outpatient appointment **no-show risk scoring** and operations-suppo
 | `decision_threshold.joblib` | Decision threshold (0.50) |
 | `model_comparison.csv`, `feature_ablation_comparison.csv`, `feature_importance.csv`, `shap_feature_importance.csv`, `dataset_no_show_insights.csv` | Evaluation results shown on the admin pages (copies of `/results`) |
 | `smoke_test.py` | Quick check that the release model downloads, verifies and predicts |
-| `MODEL_CARD.md`, `DEPLOYMENT_CHECKLIST.md` | Model documentation and release checklist |
+| `MODEL_CARD.md`, `VALIDATION_REPORT.md`, `DEPLOYMENT_CHECKLIST.md` | Model documentation, test results and release checklist |
 | `requirements.txt` | Pinned dependencies |
 
 ## Run locally (Python 3.12)
@@ -52,51 +52,16 @@ Optional environment variables: `CLINICFLOW_DB` (database file path), `CLINICFLO
 These credentials are **public** and for demonstration only. They are not production authentication; never reuse them.
 After 5 failed sign-ins the form locks for 30 seconds.
 
-## Features
-
-- Staff / administrator roles (administrators additionally see Analytics & Reports, Model Performance, Activity Log).
-- **New Prediction:** enter fictional appointment details; the app derives lead time, weekdays, month and weekend flag, then shows a
-  **model risk score**, a **risk category**, a **model decision** and a **recommended action**, plus an on-request SHAP explanation.
-  Warnings appear for lead times over 179 days, months outside April-June, and neighbourhoods the model has not seen.
-- **Appointments:** filter, update status, export CSV (protected against spreadsheet formula injection). Duplicate references are blocked.
-- **Overview, Waitlist Support** (planning counts only: nothing is stored or contacted), **Analytics, Model Performance, Activity Log**.
-- On first start with an empty database, 8 clearly labelled **synthetic** records (`DEMO-SEED-01` to `-08`) are added so the dashboards are not empty.
-
-## Risk categories (aligned with the 0.50 decision threshold)
-
-| Model risk score | Category | Decision |
-|---|---|---|
-| below 50% | Low | Likely Attendance |
-| 50% to below 70% | Medium | Potential No-show |
-| 70% and above | High | Potential No-show |
-
-The score is a model output, **not a calibrated probability**.
-
-## Model results (held-out test set, 2016 Brazilian data)
-
-| Model | Accuracy | ROC-AUC | PR-AUC |
-|---|---:|---:|---:|
-| Dummy baseline | 79.81% | n/a | n/a |
-| Logistic Regression | 66.36% | 66.45% | 30.81% |
-| Random Forest (used) | 62.36% | 73.65% | 37.75% |
-
-Random Forest no-show precision 32.06%, recall 77.24%, F1 45.31%. Random Forest is used because accuracy is misleading on this
-imbalanced target (the dummy baseline finds zero no-shows); see `MODEL_CARD.md`.
-
 ## Data storage
 
 Appointments and the activity log are stored in a local SQLite file (`app/clinicflow.db`, git-ignored). **On Streamlit Community
 Cloud this file is local to the running instance, is shared by all visitors, and is reset when the app reboots or is redeployed.**
 It is not suitable for persistent or real patient records. Use fictional or de-identified data only.
 
-## Limitations and responsible use
+## Limitations
 
-- Historical Brazilian data from 2016; no temporal, external, prospective, clinical or Saudi-specific validation.
-- The model is mostly a lead-time model (removing lead time drops ROC-AUC from 73.65% to 64.00%).
-- At the 0.50 threshold about two in three flagged appointments would still have attended (precision 32.06%).
-- Never use scores as the sole basis for care, denial, limitation or prioritisation of access.
-- Use fictional or de-identified data only; do not enter names, national IDs, phone numbers or contact details.
+See the root [`README.md`](../README.md) (problem, features, results, limitations and responsible use) and [`MODEL_CARD.md`](MODEL_CARD.md). In short: Brazilian 2016 data, no Saudi/clinical validation, demo data only.
 
 ## Tests
 
-From the repository root: `python -m unittest discover -s tests -v` and `python tests/ui_stub_smoke.py`. See `docs/TEST_REPORT.md`.
+From the repository root: `python -m unittest discover -s tests -v` and `python tests/ui_stub_smoke.py`. Results: [`VALIDATION_REPORT.md`](VALIDATION_REPORT.md).

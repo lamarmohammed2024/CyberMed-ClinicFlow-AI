@@ -27,7 +27,7 @@ Base: `main` @ `7f178ad`. The trained model, the training notebook content and a
 ## Repository and documentation
 - Added `.gitignore` (databases, caches, secrets, local model copy).
 - New root `README.md`; rewritten `app/README.md` (Python 3.12, correct paths, local run, Streamlit deploy, limitations); updated `MODEL_CARD.md`, `DEPLOYMENT_CHECKLIST.md`, folder READMEs.
-- Removed (verified redundant): `app/notebooks_reference.ipynb` (byte-identical copy of the notebook, SHA-256 `ee18940f...`), `app/RUN_ME_FIRST.txt` (obsolete flat-upload note, repeated credentials), `app/VALIDATION_REPORT.md` (stale; wrong paths, claims superseded by `docs/TEST_REPORT.md`).
+- Removed (verified redundant): `app/notebooks_reference.ipynb` (byte-identical copy of the notebook, SHA-256 `ee18940f...`), `app/RUN_ME_FIRST.txt` (obsolete flat-upload note, repeated credentials). `app/VALIDATION_REPORT.md` was **rewritten** rather than removed: the old version pointed to wrong paths and listed checks that had not been run.
 - Renamed `notebooks/CyberMed_ClinicFlow_AI (1).ipynb` to `notebooks/CyberMed_ClinicFlow_AI.ipynb` (content unchanged).
 - Kept: `results/*.csv` (evidence) and the identical runtime copies in `app/` (a test fails if they drift).
 - New: `app/clinicflow_core.py` (testable logic), `tests/` (40 unit tests + end-to-end harness), `docs/`.
