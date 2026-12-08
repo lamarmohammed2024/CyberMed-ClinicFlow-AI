@@ -40,7 +40,7 @@ def nav(p, label):
 
 with sync_playwright() as pw:
     b = pw.chromium.launch()
-    for mode, vp in (("desktop", {"width": 1400, "height": 900}), ("mobile", {"width": 390, "height": 844})):
+    for mode, vp in (("desktop", {"width": 1400, "height": 2400}), ("mobile", {"width": 390, "height": 844})):
         ctx = b.new_context(viewport=vp, accept_downloads=True, device_scale_factor=1)
         p = ctx.new_page()
         try:
@@ -65,16 +65,21 @@ with sync_playwright() as pw:
 
         login(p, "admin", "ClinicAdmin2026!")
         rec("admin: signed in", p.get_by_text("Signed in as").count() > 0); shot(p, "admin_dashboard")
+        so = p.locator('[data-testid="stSidebar"] button').filter(has_text="Sign out")
+        rec("sign-out button text readable", so.count() == 1 and so.first.evaluate("e=>{const c=getComputedStyle(e.querySelector('p')||e).color,b=getComputedStyle(e).backgroundColor;return c!==b}"), "")
         rec("admin: sees admin pages", p.locator('[data-testid="stSidebar"]').get_by_text("Clinic Analytics").count() > 0)
 
         # Booking: existing patient
         step(p, "open booking", lambda: nav(p, "Book an Appointment"))
         def book():
             p.get_by_role("button", name="Book appointment").click()
+            p.wait_for_selector("text=booked for", timeout=90000)
         step(p, "book existing patient (model prediction)", book)
-        rec("booking shows risk result", p.get_by_text(re.compile("risk", re.I)).count() > 0)
+        rec("booking shows risk result", p.get_by_text("Risk of a missed appointment").count() > 0)
         def explain():
+            p.get_by_text("Why was this appointment flagged?").first.click(); settle(p, 800)
             p.get_by_role("button", name=re.compile("Show explanation")).first.click()
+            p.wait_for_selector("text=Effect on the risk score", timeout=90000)
         step(p, "SHAP explanation after booking", explain)
         rec("SHAP table visible", p.get_by_text("Effect on the risk score").count() > 0)
         # New patient
@@ -83,6 +88,7 @@ with sync_playwright() as pw:
             p.get_by_text("New patient", exact=True).click(); settle(p)
             p.get_by_placeholder("e.g. Test Patient").fill("CI Test Patient")
             p.get_by_role("button", name="Book appointment").click()
+            p.wait_for_selector("text=booked for CI Test Patient", timeout=90000)
         step(p, "book NEW patient", newpat)
         rec("new patient booked", p.get_by_text("CI Test Patient").count() > 0)
 
@@ -108,6 +114,7 @@ with sync_playwright() as pw:
         rec("analytics has charts", p.locator(".js-plotly-plot").count() > 0, f"{p.locator('.js-plotly-plot').count()} plotly charts")
         step(p, "analytics tab: trends", lambda: p.get_by_role("tab", name=re.compile("Missed-appointment trends")).click())
         rec("trends charts", p.locator(".js-plotly-plot").count() > 0, f"{p.locator('.js-plotly-plot').count()}")
+        step(p, "analytics tab: overview", lambda: p.get_by_role("tab", name=re.compile("Appointment overview")).click())
         try:
             with p.expect_download(timeout=30000) as d:
                 p.get_by_role("button", name=re.compile("Download all appointments")).click()

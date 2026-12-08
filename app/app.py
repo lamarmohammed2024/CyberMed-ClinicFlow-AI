@@ -33,6 +33,8 @@ html, body, [class*="css"] {font-family:'DM Sans',sans-serif;}
 .block-container {padding-top:1.4rem; padding-bottom:2.5rem; max-width:1400px;}
 [data-testid="stSidebar"] {background:linear-gradient(180deg,#0b2a3c 0%,#123e50 100%);}
 [data-testid="stSidebar"] * {color:#eef6f8;}
+[data-testid="stSidebar"] .stButton>button {background:#eef6f8; border:0;}
+[data-testid="stSidebar"] .stButton>button, [data-testid="stSidebar"] .stButton>button * {color:#0b2a3c !important; font-weight:600;}
 .hero {padding:1.2rem 1.5rem;border-radius:16px;background:linear-gradient(112deg,#0b2a3c 0%,#0e7c86 100%);color:white;margin-bottom:.9rem;}
 .hero h1 {font-family:Manrope,sans-serif;font-weight:800;letter-spacing:-.03em;font-size:1.75rem;margin:0;}
 .hero p {opacity:.88;margin:.35rem 0 0;font-size:.98rem;}
