@@ -1,0 +1,28 @@
+# Local databases (created at runtime; never commit patient-like data)
+*.db
+*.sqlite
+*.sqlite3
+
+# Python caches and environments
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+.pytest_cache/
+
+# Secrets and local configuration
+.env
+.env.*
+.streamlit/secrets.toml
+secrets.toml
+
+# Downloaded / cached model (the model is distributed via GitHub Release v1.0.0)
+models/*.joblib
+clinicflow_model_cache/
+
+# OS / editor files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
