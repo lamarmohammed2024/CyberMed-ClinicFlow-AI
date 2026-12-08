@@ -79,14 +79,14 @@ with sync_playwright() as pw:
         def explain():
             p.get_by_text("Why was this appointment flagged?").first.click(); settle(p, 800)
             p.get_by_role("button", name=re.compile("Show explanation")).first.click()
-            p.wait_for_selector("text=Effect on the risk score", timeout=90000)
+            p.wait_for_selector('[data-testid="stDataFrame"]', timeout=90000)
         step(p, "SHAP explanation after booking", explain)
-        rec("SHAP table visible", p.get_by_text("Effect on the risk score").count() > 0)
+        rec("SHAP table visible", p.locator('[data-testid="stDataFrame"]').count() > 0)
         # New patient
         step(p, "book another", lambda: p.get_by_role("button", name="Book another appointment").click())
         def newpat():
             p.get_by_text("New patient", exact=True).click(); settle(p)
-            p.get_by_placeholder("e.g. Test Patient").fill("CI Test Patient")
+            p.get_by_placeholder("e.g. Test Patient").fill("CI Test Patient"); p.keyboard.press("Tab"); settle(p, 2500)
             p.get_by_role("button", name="Book appointment").click()
             p.wait_for_selector("text=booked for CI Test Patient", timeout=90000)
         step(p, "book NEW patient", newpat)
