@@ -24,20 +24,19 @@ ClinicFlow AI estimates a **model risk score** for an appointment from 13 bookin
 
 ## Main application features
 
-- **Login with two demonstration roles:** Clinic Staff and Clinic Administrator (administrators also see Analytics & Reports, Model Performance and Activity Log).
-- **Overview:** appointment counts, average model risk score, risk distribution, and tomorrow's follow-up list.
-- **New Prediction:** enter fictional appointment details; the app derives lead time, weekdays, month and weekend flag, then shows the **model risk score**, **risk category**, **model decision** and **recommended action**. An on-request **SHAP** explanation lists the factors that moved the score.
-- **Input warnings:** lead time above 179 days, appointment months outside April–June, and neighbourhoods the model has not seen.
-- **Appointments:** filter, update status, export to CSV (protected against spreadsheet formula injection). Duplicate references are blocked.
-- **Waitlist Support:** planning counts only; nothing is stored or contacted.
-- **Analytics & Reports, Model Performance, Activity Log** for administrators.
-- Clearly labelled **synthetic** `DEMO-SEED-` records are added when the database is empty so dashboards are not blank.
+- **Login with two demonstration roles:** Clinic Staff and Clinic Administrator. Administrators see everything staff see, plus four administration pages.
+- **Staff pages:** Today's Dashboard, Book an Appointment, Appointment List, Waitlist Planning.
+- **Book an Appointment:** choose an existing (fictional) patient or register a new one, enter the appointment and booking dates and whether an SMS reminder was received, and optionally run the missed-appointment **risk check**. Warnings appear for lead times above 179 days, months outside April–June, and areas the model has not seen.
+- **Appointment List:** search and filter, see each appointment's risk level and score beside its status (or "Not assessed yet"), run a risk check later, open **Why was this appointment flagged?** (SHAP), update the outcome, and download a CSV (protected against spreadsheet formula injection). A High risk score never marks anyone as a no-show.
+- **Waitlist Planning:** planning counts only; nothing is stored or contacted.
+- **Administrator pages:** Clinic Analytics (appointment overview and missed-appointment trends, each chart tagged with its data source), Prediction Model (metrics in plain language, model comparison, factors influencing predictions), Dataset Information, Activity Log.
+- **Sample data:** 50 fictional patients and 30 sample appointments are added when the database is empty, clearly labelled as sample (fictional) records. Four are deliberately left unassessed so the assessed/unassessed difference is visible.
 
 | Model risk score | Risk category | Model decision | Recommended action |
 |---|---|---|---|
-| below 50% | Low | Likely Attendance | Standard reminder process |
-| 50% to below 70% | Medium | Potential No-show | Confirmation reminder |
-| 70% and above | High | Potential No-show | Prioritise a respectful confirmation reminder; review waitlist options |
+| below 50% | Low risk | Likely to attend | Standard reminder process |
+| 50% to below 70% | Medium risk | May miss the appointment | Confirmation reminder |
+| 70% and above | High risk | May miss the appointment | Prioritise a respectful confirmation reminder; review waitlist options |
 
 The score is a model output, **not a calibrated probability** (the model was trained with balanced class weights).
 
