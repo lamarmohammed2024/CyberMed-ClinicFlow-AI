@@ -249,6 +249,43 @@ def friendly_feature(name: str) -> str:
     return _FRIENDLY_FEATURES.get(clean, clean)
 
 
+_MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+_YES_NO_FEATURES = {"Hipertension": "High blood pressure", "Diabetes": "Diabetes", "Alcoholism": "Alcohol dependence",
+                    "Scholarship": "Social welfare programme enrolment", "IsWeekend": "Weekend appointment"}
+
+
+def describe_factor(name: str, value) -> str:
+    """Describe a transformed model feature together with THIS patient's value, e.g. 'High blood pressure: No'.
+
+    Used by the explanation table so that an absent condition is never presented as 'on record'.
+    """
+    clean = str(name).replace("numerical__", "").replace("categorical__", "")
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return friendly_feature(name)
+    if clean in _YES_NO_FEATURES:
+        return f"{_YES_NO_FEATURES[clean]}: {'Yes' if number >= 0.5 else 'No'}"
+    if clean == "LeadTime":
+        return f"Days between booking and appointment: {int(number)}"
+    if clean == "Age":
+        return f"Patient age: {int(number)}"
+    if clean == "Handcap":
+        return "Disability category: " + ("none" if int(number) == 0 else str(int(number)))
+    if clean == "AppointmentMonth" and 1 <= int(number) <= 12:
+        return f"Month of the appointment: {_MONTHS[int(number) - 1]}"
+    if clean in ("AppointmentWeekday", "ScheduledWeekday") and 0 <= int(number) <= 6:
+        label = "Weekday of the appointment" if clean == "AppointmentWeekday" else "Weekday the appointment was booked"
+        return f"{label}: {WEEKDAY_NAMES[int(number)]}"
+    if clean.startswith("Neighbourhood_"):
+        area = clean[len("Neighbourhood_"):].title()
+        return f"Area: {area}" if number >= 0.5 else f"Area: not {area}"
+    if clean.startswith("Gender_"):
+        sex = {"F": "female", "M": "male"}.get(clean[len("Gender_"):], clean[len("Gender_"):])
+        return f"Sex: {sex}" if number >= 0.5 else f"Sex: not {sex}"
+    return friendly_feature(name)
+
+
 # ----------------------------- Saved-appointment helpers -----------------------
 WEEKDAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
 

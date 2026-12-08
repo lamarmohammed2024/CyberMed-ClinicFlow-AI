@@ -283,6 +283,17 @@ class DatabaseTests(unittest.TestCase):
         self.assertEqual(list(wd.Weekday), ["Monday"])
         self.assertEqual(float(wd["Missed rate (%)"].iloc[0]), 33.3)
 
+    def test_describe_factor_uses_the_patients_value(self):
+        self.assertEqual(core.describe_factor("numerical__Hipertension", 0), "High blood pressure: No")
+        self.assertEqual(core.describe_factor("numerical__Hipertension", 1.0), "High blood pressure: Yes")
+        self.assertEqual(core.describe_factor("numerical__LeadTime", 14), "Days between booking and appointment: 14")
+        self.assertEqual(core.describe_factor("numerical__AppointmentMonth", 12), "Month of the appointment: December")
+        self.assertEqual(core.describe_factor("numerical__AppointmentWeekday", 2), "Weekday of the appointment: Wednesday")
+        self.assertEqual(core.describe_factor("categorical__Neighbourhood_JARDIM CAMBURI", 1), "Area: Jardim Camburi")
+        self.assertEqual(core.describe_factor("categorical__Neighbourhood_JARDIM CAMBURI", 0), "Area: not Jardim Camburi")
+        self.assertEqual(core.describe_factor("numerical__Handcap", 0), "Disability category: none")
+        self.assertEqual(core.describe_factor("numerical__Unknown", "x"), "Unknown")
+
     def test_plain_language_labels(self):
         self.assertEqual(core.status_label("No-show"), "Missed (no-show)")
         self.assertEqual(core.risk_label("High"), "🔴 High risk")

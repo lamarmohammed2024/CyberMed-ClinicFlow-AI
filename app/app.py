@@ -44,8 +44,10 @@ html, body, [class*="css"] {font-family:'DM Sans',sans-serif;}
 .source-tag.sample {background:#fff1dc;color:#7a4a00;}
 .source-tag.model {background:#ece8fb;color:#3b2f8f;}
 div[data-testid="stMetric"] {background:#f3f8f9;border:1px solid #dbe9eb;padding:12px 15px;border-radius:12px;}
-div[data-testid="stMetricLabel"] {color:#4a5d66;}
-div[data-testid="stMetricValue"] {color:#0b2a3c; font-size:1.55rem; white-space:normal;}
+div[data-testid="stMetricLabel"], div[data-testid="stMetricLabel"] * {color:#3d4f58 !important; font-weight:600;}
+div[data-testid="stMetricValue"], div[data-testid="stMetricValue"] * {color:#0b2a3c !important; font-size:1.35rem;
+  white-space:normal !important; overflow:visible !important; text-overflow:clip !important; line-height:1.25;}
+div[data-testid="stMetric"] svg {fill:#3d4f58 !important;}
 .small-note {font-size:.82rem;color:#667085;}
 .stButton>button[kind="primary"], .stFormSubmitButton>button {border-radius:10px;}
 </style>
@@ -235,12 +237,12 @@ def explain_prediction(values, top_n=6):
         contributions = shap_values[1, 0, :]
     else:
         raise ValueError(f"Unexpected SHAP output shape: {shap_values.shape}")
-    pairs = sorted(zip(names, contributions), key=lambda item: abs(float(item[1])), reverse=True)[:top_n]
+    order = sorted(range(len(names)), key=lambda i: abs(float(contributions[i])), reverse=True)[:top_n]
     return pd.DataFrame([{
-        "Factor considered": core.friendly_feature(name),
-        "Effect on the risk score": "Raised the score" if c > 0 else "Lowered the score",
-        "Change (percentage points)": round(float(c) * 100, 1),
-    } for name, c in pairs])
+        "Detail for this appointment": core.describe_factor(names[i], transformed[0][i]),
+        "Effect on the risk score": "Raised the score" if contributions[i] > 0 else "Lowered the score",
+        "Change (percentage points)": round(float(contributions[i]) * 100, 1),
+    } for i in order])
 
 
 # ----------------------------- Display helpers -------------------------------
