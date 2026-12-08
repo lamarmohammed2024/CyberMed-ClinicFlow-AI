@@ -1,0 +1,48 @@
+# Verification only: runs the unit tests and drives the REAL Streamlit app in headless Chromium
+# (Python 3.12, pinned requirements). Evidence is pushed to the separate `ci-evidence` branch.
+name: rendered-app-check
+on:
+  workflow_dispatch: {}
+  push:
+    branches: [feat/clinic-ux]
+permissions:
+  contents: write
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install pinned app requirements
+        run: |
+          python --version
+          pip install -r app/requirements.txt
+          pip install playwright
+          pip list | grep -iE "streamlit|pandas|numpy|scikit|plotly|shap|joblib|playwright"
+      - name: Install Chromium
+        run: python -m playwright install --with-deps chromium
+      - name: Unit tests (real model, real dependencies)
+        run: python -m unittest discover -s tests -p "test_*.py"
+      - name: Start Streamlit
+        env:
+          STREAMLIT_BROWSER_GATHER_USAGE_STATS: "false"
+        run: |
+          nohup streamlit run app/app.py --server.headless true --server.port 8501 > streamlit.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://localhost:8501/_stcore/health && break; sleep 2; done
+      - name: Rendered end-to-end test
+        run: python tests/e2e_playwright.py
+      - name: Publish evidence
+        if: always()
+        run: |
+          mkdir -p /tmp/ev && cp -r evidence/. /tmp/ev/ 2>/dev/null || true
+          cp streamlit.log /tmp/ev/ 2>/dev/null || true
+          git config user.name "ci"; git config user.email "ci@users.noreply.github.com"
+          git checkout --orphan ci-evidence
+          git rm -rf . -q
+          cp -r /tmp/ev/. .
+          git add -A
+          git commit -q -m "Rendered-app evidence for ${GITHUB_SHA}" || true
+          git push -f origin ci-evidence
