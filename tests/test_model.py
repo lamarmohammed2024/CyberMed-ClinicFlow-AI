@@ -57,22 +57,23 @@ class RealModelTests(unittest.TestCase):
                 v = core.derive_features("F", age, "NOT A REAL PLACE", 1, 1, 1, 1, 4, sch, appt)
                 self.assertTrue(0 <= core.score_values(MODEL, v)["score"] <= 1)
 
-    def test_seed_neighbourhoods_exist_in_training_data(self):
+    def test_sample_patient_areas_exist_in_training_data(self):
         cats = set(core.neighbourhood_categories(MODEL))
-        import inspect, re
-        recipes = re.findall(r'\("[FM]", \d+, "([^"]+)"', inspect.getsource(core.Database.seed_demo))
-        self.assertEqual(len(recipes), 8)
-        self.assertTrue(set(recipes) <= cats, set(recipes) - cats)
+        areas = {p["neighbourhood"] for p in core.sample_patients()}
+        self.assertTrue(areas <= cats, areas - cats)
 
-    def test_demo_seed_scores_with_real_model(self):
+    def test_sample_data_scores_with_real_model(self):
         import tempfile
         from pathlib import Path
         with tempfile.TemporaryDirectory() as d:
             db = core.Database(Path(d) / "t.db"); db.init()
-            self.assertEqual(db.seed_demo(lambda v: core.score_values(MODEL, v), today=date(2026, 12, 8)), 8)
+            self.assertEqual(db.seed_demo(lambda v: core.score_values(MODEL, v), today=date(2026, 12, 8)), 30)
             df = db.list_appointments()
-            self.assertTrue(df.probability.between(0, 1).all())
-            self.assertTrue(set(df.risk) <= {"Low", "Medium", "High"})
+            assessed = df[df.probability.notna()]
+            self.assertEqual(len(assessed), 26)
+            self.assertTrue(assessed.probability.between(0, 1).all())
+            self.assertTrue(set(assessed.risk) <= {"Low", "Medium", "High"})
+            self.assertEqual(int(df.probability.isna().sum()), 4)
 
 
 if __name__ == "__main__":

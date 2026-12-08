@@ -85,9 +85,9 @@ class FeatureTests(unittest.TestCase):
         self.assertEqual((thu["AppointmentWeekday"], thu["IsWeekend"]), (3, 0))
 
     def test_friendly_labels(self):
-        self.assertEqual(core.friendly_feature("numerical__LeadTime"), "Lead time (days)")
-        self.assertEqual(core.friendly_feature("categorical__Neighbourhood_JARDIM DA PENHA"), "Neighbourhood: Jardim Da Penha")
-        self.assertEqual(core.friendly_feature("categorical__Gender_F"), "Gender: F")
+        self.assertEqual(core.friendly_feature("numerical__LeadTime"), "Days between booking and appointment")
+        self.assertEqual(core.friendly_feature("categorical__Neighbourhood_JARDIM DA PENHA"), "Area: Jardim Da Penha")
+        self.assertEqual(core.friendly_feature("categorical__Gender_F"), "Sex: Female")
 
 
 class ValidationTests(unittest.TestCase):
@@ -191,13 +191,105 @@ class DatabaseTests(unittest.TestCase):
         logs = self.db.list_activity()
         self.assertEqual(list(logs.action), ["Logout", "Login"])
 
-    def test_seed_demo_is_labelled_and_idempotent(self):
+    def test_seed_demo_is_labelled_consistent_and_idempotent(self):
         n = self.db.seed_demo(lambda v: core.classify(0.55), today=date(2026, 12, 8))
-        self.assertEqual(n, 8)
-        refs = list(self.db.list_appointments().patient_ref)
-        self.assertTrue(all(r.startswith("DEMO-SEED-") for r in refs))
+        self.assertEqual(n, 30)
+        df = self.db.list_appointments()
+        self.assertTrue((df.is_sample == 1).all())
+        self.assertTrue(df.patient_ref.str.startswith("APT-").all())
+        self.assertFalse(df.patient_ref.str.contains("seed", case=False).any())
+        self.assertEqual(df.patient_ref.nunique(), 30)
+        self.assertEqual(len(self.db.list_patients()), 50)
+        self.assertEqual(df.groupby("patient_id").patient_name.nunique().max(), 1)   # same identity across visits
+        self.assertEqual(int(df.probability.isna().sum()), 4)                       # unassessed samples carry no score
         self.assertEqual(self.db.seed_demo(lambda v: core.classify(0.55)), 0)
-        self.assertEqual(self.db.count(), 8)
+        self.assertEqual(self.db.count(), 30)
+
+    def test_legacy_seed_rows_are_replaced_but_staff_rows_kept(self):
+        self.add("DEMO-SEED-01"); self.add("MY-OWN-RECORD")
+        self.assertEqual(self.db.seed_demo(lambda v: core.classify(0.55), today=date(2026, 12, 8)), 30)
+        refs = set(self.db.list_appointments().patient_ref)
+        self.assertNotIn("DEMO-SEED-01", refs)
+        self.assertIn("MY-OWN-RECORD", refs)
+        self.assertEqual(self.db.count(), 31)
+
+    def test_sample_patient_pool(self):
+        pool = core.sample_patients()
+        self.assertEqual(len(pool), 50)
+        self.assertEqual(len({p["patient_id"] for p in pool}), 50)
+        self.assertEqual(len({p["full_name"] for p in pool}), 50)
+        self.assertEqual(pool, core.sample_patients())   # deterministic
+        for name in ("Ahmed Alharbi", "Sara Alqahtani", "Yasmin Omar"):
+            self.assertIn(name, {p["full_name"] for p in pool})
+        self.assertTrue(all(0 <= p["age"] <= core.MAX_AGE for p in pool))
+
+    def test_unassessed_then_assessed_appointment(self):
+        self.db.add_patient({"patient_id": "PT-9001", "full_name": "Test Person", "gender": "F", "age": 30,
+                             "neighbourhood": "CENTRO"})
+        aid = self.db.add_appointment("APT-T1", self.values, None, self.sch, self.appt, patient_id="PT-9001", sms_received=1)
+        row = self.db.list_appointments().iloc[0]
+        self.assertTrue(pd.isna(row.probability) and pd.isna(row.risk))
+        self.assertEqual(row.patient_name, "Test Person")
+        self.assertEqual(int(row.sms_received), 1)
+        self.db.assess_appointment(aid, self.result)
+        row = self.db.list_appointments().iloc[0]
+        self.assertAlmostEqual(row.probability, self.result["score"])
+        self.assertEqual(row.risk, self.result["risk"])
+        with self.assertRaises(core.DatabaseError):
+            self.db.assess_appointment(9999, self.result)
+
+    def test_values_from_row_round_trip(self):
+        self.add("APT-RT")
+        row = self.db.list_appointments().iloc[0]
+        self.assertEqual(core.values_from_row(row), self.values)
+
+    def test_references_and_patient_ids_are_unique(self):
+        refs = {self.db.next_reference()}
+        self.add(self.db.next_reference()); self.add(self.db.next_reference())
+        self.assertEqual(self.db.count(), 2)
+        self.assertNotIn(self.db.next_reference(), set(self.db.list_appointments().patient_ref))
+        self.assertEqual(self.db.next_patient_id(), "PT-1001")
+        self.db.add_patient({"patient_id": "PT-1001", "full_name": "A B", "gender": "M", "age": 5, "neighbourhood": "CENTRO"})
+        self.assertEqual(self.db.next_patient_id(), "PT-1002")
+        with self.assertRaises(core.DatabaseError):
+            self.db.add_patient({"patient_id": "PT-1001", "full_name": "C D", "gender": "M", "age": 5, "neighbourhood": "CENTRO"})
+
+    def test_older_database_is_migrated(self):
+        import sqlite3
+        path = Path(self.tmp.name) / "old.db"
+        con = sqlite3.connect(path)
+        con.execute("""CREATE TABLE appointments (id INTEGER PRIMARY KEY AUTOINCREMENT, patient_ref TEXT NOT NULL, gender TEXT NOT NULL,
+            age INTEGER NOT NULL, neighbourhood TEXT NOT NULL, scholarship INTEGER NOT NULL, hypertension INTEGER NOT NULL,
+            diabetes INTEGER NOT NULL, alcoholism INTEGER NOT NULL, handicap INTEGER NOT NULL, scheduled_date TEXT NOT NULL,
+            appointment_date TEXT NOT NULL, lead_time INTEGER NOT NULL, probability REAL, risk TEXT, decision TEXT,
+            status TEXT NOT NULL DEFAULT 'Scheduled', recommendation TEXT, created_at TEXT NOT NULL)""")
+        con.execute("INSERT INTO appointments(patient_ref,gender,age,neighbourhood,scholarship,hypertension,diabetes,alcoholism,handicap,"
+                    "scheduled_date,appointment_date,lead_time,probability,risk,decision,status,recommendation,created_at) "
+                    "VALUES('OLD-1','F',30,'CENTRO',0,0,0,0,0,'2026-01-01','2026-01-15',14,0.4,'Low','Likely Attendance','Scheduled','x','2026-01-01')")
+        con.commit(); con.close()
+        migrated = core.Database(path); migrated.init()
+        row = migrated.list_appointments().iloc[0]
+        self.assertEqual(row.patient_ref, "OLD-1")
+        self.assertEqual(row.patient_name, "Unnamed patient")
+
+    def test_outcome_counts_and_weekday_summary(self):
+        df = pd.DataFrame({"status": ["Attended", "Attended", "No-show", "Cancelled", "Scheduled", "Confirmed"],
+                           "appointment_date": ["2026-12-07", "2026-12-07", "2026-12-07", "2026-12-08", "2026-12-20", "2026-12-21"]})
+        out = core.appointment_outcomes(df)
+        self.assertEqual((out["total"], out["attended"], out["missed"], out["cancelled"], out["awaiting"]), (6, 2, 1, 1, 2))
+        self.assertAlmostEqual(out["no_show_rate"], 1 / 3)
+        self.assertIsNone(core.appointment_outcomes(pd.DataFrame())["no_show_rate"])
+        wd = core.weekday_summary(df)
+        self.assertEqual(list(wd.Weekday), ["Monday"])
+        self.assertEqual(float(wd["Missed rate (%)"].iloc[0]), 33.3)
+
+    def test_plain_language_labels(self):
+        self.assertEqual(core.status_label("No-show"), "Missed (no-show)")
+        self.assertEqual(core.risk_label("High"), "🔴 High risk")
+        self.assertEqual(core.risk_label(None), core.NOT_ASSESSED_LABEL)
+        self.assertEqual(core.risk_label(float("nan")), core.NOT_ASSESSED_LABEL)
+        self.assertEqual(core.decision_label("Likely Attendance"), "Likely to attend")
+        self.assertEqual(core.decision_label("Potential No-show"), "May miss the appointment")
 
     def test_unusable_database_path_gives_friendly_error(self):
         bad = core.Database(Path(self.tmp.name) / "no_such_dir" / "x.db")

@@ -41,6 +41,70 @@ UNKNOWN_NEIGHBOURHOOD = "UNKNOWN"   # never seen in training -> encoded as all z
 STATUSES = ["Scheduled", "Confirmed", "Attended", "No-show", "Cancelled"]
 DEMO_NOTICE = "DEMO DATA ONLY – NOT FOR REAL PATIENT INFORMATION"
 
+# ----------------------------- Presentation layer ------------------------------
+# Stored values stay as the technical ones above; these map them to plain healthcare wording.
+STATUS_LABELS = {"Scheduled": "Scheduled", "Confirmed": "Confirmed", "Attended": "Attended",
+                 "No-show": "Missed (no-show)", "Cancelled": "Cancelled"}
+RISK_LABELS = {"Low": "🟢 Low risk", "Medium": "🟠 Medium risk", "High": "🔴 High risk"}
+NOT_ASSESSED_LABEL = "⚪ Not assessed yet"
+DECISION_LABELS = {"Likely Attendance": "Likely to attend", "Potential No-show": "May miss the appointment"}
+AWAITING_STATUSES = ("Scheduled", "Confirmed")
+
+
+def status_label(status) -> str:
+    return STATUS_LABELS.get(status, str(status))
+
+
+def risk_label(risk) -> str:
+    return RISK_LABELS.get(risk, NOT_ASSESSED_LABEL) if isinstance(risk, str) else NOT_ASSESSED_LABEL
+
+
+def decision_label(decision) -> str:
+    return DECISION_LABELS.get(decision, "—") if isinstance(decision, str) else "—"
+
+
+def title_case_area(name) -> str:
+    return str(name).title()
+
+
+# ----------------------------- Fictional sample patients ------------------------
+# 50 FICTIONAL identities (not real people). Areas are limited to neighbourhoods the model knows
+# because the model was trained on the Brazilian 2016 dataset.
+_SAMPLE_NAMES = [
+    ("Ahmed Alharbi", "M"), ("Sara Alqahtani", "F"), ("Nora Alotaibi", "F"), ("Faisal Almutairi", "M"),
+    ("Reem Alshammari", "F"), ("Omar Alghamdi", "M"), ("Layan Alshehri", "F"), ("Khalid Alharbi", "M"),
+    ("Huda Alqahtani", "F"), ("Youssef Hassan", "M"), ("Mariam Abdullah", "F"), ("Abdulrahman Saad", "M"),
+    ("Dana Mohammed", "F"), ("Rayan Khalid", "M"), ("Amal Ibrahim", "F"), ("Turki Nasser", "M"),
+    ("Jana Faisal", "F"), ("Abdullah Omar", "M"), ("Maha Saleh", "F"), ("Salman Ahmed", "M"),
+    ("Aisha Mohammed", "F"), ("Ziad Hassan", "M"), ("Lama Khalid", "F"), ("Nawaf Abdullah", "M"),
+    ("Ghadah Saad", "F"), ("Majed Ibrahim", "M"), ("Sarah Alenezi", "F"), ("Bader Alharbi", "M"),
+    ("Reema Nasser", "F"), ("Yasmin Omar", "F"), ("Fahad Aldosari", "M"), ("Noura Alzahrani", "F"),
+    ("Saud Alsubaie", "M"), ("Hessa Almalki", "F"), ("Yazeed Alrashid", "M"), ("Joud Alanazi", "F"),
+    ("Talal Alharthi", "M"), ("Rawan Alsulami", "F"), ("Mohammed Alyami", "M"), ("Shahad Alruwaili", "F"),
+    ("Hamza Qureshi", "M"), ("Fatima Zahra", "F"), ("Daniel Carter", "M"), ("Emily Brooks", "F"),
+    ("Lucas Moreno", "M"), ("Sofia Rossi", "F"), ("Karim Mansour", "M"), ("Leila Haddad", "F"),
+    ("Ravi Nair", "M"), ("Priya Menon", "F"),
+]
+_SAMPLE_AREAS = ["CENTRO", "JARDIM CAMBURI", "JARDIM DA PENHA", "MARIA ORTIZ", "ITARARÉ", "SANTOS DUMONT",
+                 "BONFIM", "TABUAZEIRO", "PRAIA DO CANTO", "REDENÇÃO", "SÃO PEDRO", "CONQUISTA"]
+_SAMPLE_AGES = [8, 14, 19, 23, 27, 31, 34, 38, 42, 45, 49, 53, 57, 61, 64, 68, 72, 77, 81, 36, 29, 25, 47, 55, 66]
+
+
+def sample_patients() -> list[dict]:
+    """Deterministic list of fictional patients; the same patient always has the same identity."""
+    patients = []
+    for i, (name, gender) in enumerate(_SAMPLE_NAMES):
+        age = _SAMPLE_AGES[(i * 7) % len(_SAMPLE_AGES)]
+        older = age >= 50
+        patients.append({
+            "patient_id": f"PT-{1001 + i}", "full_name": name, "gender": gender, "age": age,
+            "neighbourhood": _SAMPLE_AREAS[(i * 5) % len(_SAMPLE_AREAS)],
+            "scholarship": int(i % 6 == 1), "hypertension": int(older and i % 3 != 0),
+            "diabetes": int(older and i % 4 == 1), "alcoholism": int(i % 17 == 5), "handicap": int(i % 19 == 3),
+            "is_sample": 1,
+        })
+    return patients
+
 
 # ----------------------------- Time -------------------------------------------
 def clinic_now() -> datetime:
@@ -161,16 +225,16 @@ def validate_inputs(ref: str, age, neighbourhood: str, scheduled: date, appointm
 
 
 _FRIENDLY_FEATURES = {
-    "LeadTime": "Lead time (days)",
-    "Age": "Age",
+    "LeadTime": "Days between booking and appointment",
+    "Age": "Patient age",
     "ScheduledWeekday": "Weekday the appointment was booked",
-    "AppointmentWeekday": "Appointment weekday",
-    "AppointmentMonth": "Appointment month",
-    "Hipertension": "Hypertension",
-    "Scholarship": "Social-programme indicator (Bolsa Família)",
-    "Diabetes": "Diabetes",
-    "Alcoholism": "Alcoholism",
-    "Handcap": "Disability category (dataset coding)",
+    "AppointmentWeekday": "Weekday of the appointment",
+    "AppointmentMonth": "Month of the appointment",
+    "Hipertension": "High blood pressure on record",
+    "Scholarship": "Social welfare programme enrolment",
+    "Diabetes": "Diabetes on record",
+    "Alcoholism": "Alcohol dependence on record",
+    "Handcap": "Disability category",
     "IsWeekend": "Weekend appointment",
 }
 
@@ -179,10 +243,50 @@ def friendly_feature(name: str) -> str:
     """Readable label for a transformed feature name such as 'numerical__LeadTime'."""
     clean = str(name).replace("numerical__", "").replace("categorical__", "")
     if clean.startswith("Neighbourhood_"):
-        return "Neighbourhood: " + clean[len("Neighbourhood_"):].title()
+        return "Area: " + clean[len("Neighbourhood_"):].title()
     if clean.startswith("Gender_"):
-        return "Gender: " + clean[len("Gender_"):]
+        return "Sex: " + {"F": "Female", "M": "Male"}.get(clean[len("Gender_"):], clean[len("Gender_"):])
     return _FRIENDLY_FEATURES.get(clean, clean)
+
+
+# ----------------------------- Saved-appointment helpers -----------------------
+WEEKDAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+
+
+def values_from_row(row) -> dict:
+    """Rebuild the 13 model inputs from a saved appointment row (same derivation as a new entry)."""
+    return derive_features(row["gender"], row["age"], row["neighbourhood"], row["scholarship"],
+                           row["hypertension"], row["diabetes"], row["alcoholism"], row["handicap"],
+                           date.fromisoformat(str(row["scheduled_date"])), date.fromisoformat(str(row["appointment_date"])))
+
+
+def appointment_outcomes(df: pd.DataFrame) -> dict:
+    """Counts for the clinic overview. No-show rate = missed / (attended + missed); None if nothing has an outcome."""
+    if df is None or df.empty:
+        return {"total": 0, "attended": 0, "missed": 0, "cancelled": 0, "awaiting": 0, "no_show_rate": None}
+    attended = int((df.status == "Attended").sum())
+    missed = int((df.status == "No-show").sum())
+    return {"total": int(len(df)), "attended": attended, "missed": missed,
+            "cancelled": int((df.status == "Cancelled").sum()),
+            "awaiting": int(df.status.isin(AWAITING_STATUSES).sum()),
+            "no_show_rate": (missed / (attended + missed)) if (attended + missed) else None}
+
+
+def weekday_summary(df: pd.DataFrame) -> pd.DataFrame:
+    """Missed-appointment rate by appointment weekday, using appointments with a recorded outcome only."""
+    columns = ["Weekday", "Appointments with an outcome", "Missed", "Missed rate (%)"]
+    if df is None or df.empty:
+        return pd.DataFrame(columns=columns)
+    done = df[df.status.isin(["Attended", "No-show"])].copy()
+    if done.empty:
+        return pd.DataFrame(columns=columns)
+    done["weekday"] = pd.to_datetime(done.appointment_date).dt.weekday
+    rows = []
+    for day, group in done.groupby("weekday"):
+        missed = int((group.status == "No-show").sum())
+        rows.append({"Weekday": WEEKDAY_NAMES[int(day)], "Appointments with an outcome": int(len(group)),
+                     "Missed": missed, "Missed rate (%)": round(100 * missed / len(group), 1)})
+    return pd.DataFrame(rows, columns=columns)
 
 
 # ----------------------------- CSV safety -------------------------------------
@@ -296,6 +400,24 @@ class Database:
                 details TEXT,
                 created_at TEXT NOT NULL
             )""")
+            con.execute("""CREATE TABLE IF NOT EXISTS patients (
+                patient_id TEXT PRIMARY KEY,
+                full_name TEXT NOT NULL,
+                gender TEXT NOT NULL,
+                age INTEGER NOT NULL,
+                neighbourhood TEXT NOT NULL,
+                scholarship INTEGER NOT NULL DEFAULT 0,
+                hypertension INTEGER NOT NULL DEFAULT 0,
+                diabetes INTEGER NOT NULL DEFAULT 0,
+                alcoholism INTEGER NOT NULL DEFAULT 0,
+                handicap INTEGER NOT NULL DEFAULT 0,
+                is_sample INTEGER NOT NULL DEFAULT 0
+            )""")
+            existing = {row[1] for row in con.execute("PRAGMA table_info(appointments)")}
+            for column, ddl in (("patient_id", "TEXT"), ("sms_received", "INTEGER NOT NULL DEFAULT 0"),
+                                ("is_sample", "INTEGER NOT NULL DEFAULT 0")):
+                if column not in existing:  # lightweight migration for databases made by earlier versions
+                    con.execute(f"ALTER TABLE appointments ADD COLUMN {column} {ddl}")
             try:  # enforce unique references; skipped if an older database already has duplicates
                 con.execute("CREATE UNIQUE INDEX IF NOT EXISTS ux_appointments_ref "
                             "ON appointments(patient_ref COLLATE NOCASE)")
@@ -310,30 +432,79 @@ class Database:
                                (ref.strip(),)).fetchone() is not None
         return self._run(go)
 
-    def add_appointment(self, ref: str, values: dict, result: dict, scheduled: date,
-                        appointment: date, status: str = "Scheduled") -> int:
+    def add_appointment(self, ref: str, values: dict, result: dict | None, scheduled: date,
+                        appointment: date, status: str = "Scheduled", patient_id: str | None = None,
+                        sms_received: int = 0, is_sample: int = 0) -> int:
+        """Save an appointment. ``result`` is the model output, or None if it has not been assessed yet."""
         ref = ref.strip()
         if status not in STATUSES:
             raise ValueError(f"Unknown status: {status}")
         if self.reference_exists(ref):
             raise DuplicateReferenceError("That appointment reference already exists. Use a different reference.")
+        score, risk, decision, action = ((result["score"], result["risk"], result["decision"], result["action"])
+                                         if result else (None, None, None, None))
 
         def go(con):
             cur = con.execute("""INSERT INTO appointments(
                 patient_ref,gender,age,neighbourhood,scholarship,hypertension,diabetes,alcoholism,handicap,
-                scheduled_date,appointment_date,lead_time,probability,risk,decision,status,recommendation,created_at
-            ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                scheduled_date,appointment_date,lead_time,probability,risk,decision,status,recommendation,created_at,
+                patient_id,sms_received,is_sample
+            ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                 (ref, values["Gender"], values["Age"], values["Neighbourhood"], values["Scholarship"],
                  values["Hipertension"], values["Diabetes"], values["Alcoholism"], values["Handcap"],
                  scheduled.isoformat(), appointment.isoformat(), values["LeadTime"],
-                 result["score"], result["risk"], result["decision"], status, result["action"],
-                 clinic_now().isoformat(timespec="seconds")))
+                 score, risk, decision, status, action,
+                 clinic_now().isoformat(timespec="seconds"), patient_id, int(bool(sms_received)), int(bool(is_sample))))
             return cur.lastrowid
         return self._run(go)
 
+    def assess_appointment(self, appointment_id: int, result: dict) -> None:
+        """Store a model result for an appointment that had not been assessed yet."""
+        def go(con):
+            cur = con.execute("UPDATE appointments SET probability=?, risk=?, decision=?, recommendation=? WHERE id=?",
+                              (result["score"], result["risk"], result["decision"], result["action"], int(appointment_id)))
+            if cur.rowcount == 0:
+                raise DatabaseError("That appointment record no longer exists.")
+        self._run(go)
+
+    def next_reference(self) -> str:
+        """Next unused appointment reference such as APT-1031."""
+        def go(con):
+            return con.execute("SELECT COUNT(*) FROM appointments").fetchone()[0]
+        number = 1001 + self._run(go)
+        while self.reference_exists(f"APT-{number}"):
+            number += 1
+        return f"APT-{number}"
+
+    # ---- patients ----
+    def add_patient(self, patient: dict) -> None:
+        def go(con):
+            con.execute("""INSERT INTO patients(patient_id,full_name,gender,age,neighbourhood,scholarship,hypertension,
+                diabetes,alcoholism,handicap,is_sample) VALUES(?,?,?,?,?,?,?,?,?,?,?)""",
+                        (patient["patient_id"], patient["full_name"].strip(), patient["gender"], int(patient["age"]),
+                         patient["neighbourhood"], int(patient.get("scholarship", 0)), int(patient.get("hypertension", 0)),
+                         int(patient.get("diabetes", 0)), int(patient.get("alcoholism", 0)),
+                         int(patient.get("handicap", 0)), int(patient.get("is_sample", 0))))
+        try:
+            self._run(go)
+        except DuplicateReferenceError as exc:
+            raise DatabaseError("That patient reference already exists.") from exc
+
+    def list_patients(self) -> pd.DataFrame:
+        return self._run(lambda con: pd.read_sql_query("SELECT * FROM patients ORDER BY full_name", con))
+
+    def next_patient_id(self) -> str:
+        def go(con):
+            row = con.execute("SELECT MAX(CAST(SUBSTR(patient_id, 4) AS INTEGER)) FROM patients").fetchone()
+            return (row[0] or 1000) + 1
+        return f"PT-{self._run(go)}"
+
     def list_appointments(self) -> pd.DataFrame:
         def go(con):
-            return pd.read_sql_query("SELECT * FROM appointments ORDER BY appointment_date DESC, id DESC", con)
+            return pd.read_sql_query(
+                "SELECT a.*, COALESCE(p.full_name, 'Unnamed patient') AS patient_name "
+                "FROM appointments a LEFT JOIN patients p ON p.patient_id = a.patient_id "
+                "ORDER BY a.appointment_date DESC, a.id DESC", con)
         return self._run(go)
 
     def update_status(self, appointment_id: int, status: str) -> None:
@@ -361,33 +532,50 @@ class Database:
             return pd.read_sql_query("SELECT * FROM activity ORDER BY id DESC LIMIT ?", con, params=(int(limit),))
         return self._run(go)
 
-    # ---- demo data ----
+    # ---- sample data ----
     def seed_demo(self, scorer, today: date | None = None) -> int:
-        """Insert clearly-labelled SYNTHETIC records when the table is empty.
+        """Insert clearly-labelled FICTIONAL sample patients and appointments when the table is empty.
 
-        ``scorer(values) -> result dict`` scores each record with the real model.
-        Returns the number of records inserted. References start with ``DEMO-SEED-``.
+        ``scorer(values) -> result dict`` scores each assessed record with the real model.
+        Unassessed samples are stored without a score. Returns the number of appointments inserted.
         """
-        if self.count() > 0:
+        def legacy(con):
+            # Earlier versions seeded 8 DEMO-SEED-nn records with no patient; remove only those synthetic rows.
+            con.execute("DELETE FROM appointments WHERE patient_ref LIKE 'DEMO-SEED-%' AND patient_id IS NULL")
+            return con.execute("SELECT COUNT(*) FROM appointments WHERE is_sample = 1").fetchone()[0]
+        if self._run(legacy) > 0:
             return 0
         today = today or clinic_today()
-        # (gender, age, neighbourhood, scholarship, hypertension, diabetes, alcoholism,
-        #  handicap, days-before-appointment scheduled, days-from-today appointment, status)
+        existing = set(self.list_patients().patient_id) if self._run(
+            lambda con: con.execute("SELECT COUNT(*) FROM patients").fetchone()[0]) else set()
+        patients = {p["patient_id"]: p for p in sample_patients()}
+        for patient in patients.values():
+            if patient["patient_id"] not in existing:
+                self.add_patient(patient)
+        # (patient number 1-50, days from today for the appointment, days booked in advance, SMS, status, assessed?)
         recipes = [
-            ("F", 34, "JARDIM DA PENHA", 0, 0, 0, 0, 0, 3, 1, "Scheduled"),
-            ("M", 22, "CENTRO", 1, 0, 0, 0, 0, 30, 1, "Scheduled"),
-            ("F", 67, "MARIA ORTIZ", 0, 1, 1, 0, 0, 2, 2, "Confirmed"),
-            ("M", 45, "ITARARÉ", 0, 1, 0, 1, 0, 45, 3, "Scheduled"),
-            ("F", 19, "SANTOS DUMONT", 1, 0, 0, 0, 0, 21, 5, "Scheduled"),
-            ("M", 58, "JARDIM CAMBURI", 0, 1, 1, 0, 1, 0, 0, "Attended"),
-            ("F", 29, "CENTRO", 0, 0, 0, 0, 0, 60, 7, "Scheduled"),
-            ("M", 73, "BONFIM", 0, 1, 1, 0, 0, 10, 4, "Cancelled"),
+            (1, -12, 5, 1, "Attended", True), (2, -10, 21, 0, "No-show", True), (3, -9, 2, 1, "Attended", True),
+            (4, -8, 30, 0, "No-show", True), (5, -8, 9, 1, "Attended", True), (6, -7, 0, 0, "Attended", True),
+            (7, -6, 14, 1, "Cancelled", True), (8, -6, 45, 0, "No-show", True), (9, -5, 3, 1, "Attended", True),
+            (10, -4, 12, 1, "Attended", True), (11, -3, 28, 0, "No-show", True), (12, -2, 6, 1, "Attended", True),
+            (13, -1, 1, 0, "Attended", True), (14, 0, 4, 1, "Confirmed", True), (15, 0, 18, 0, "Scheduled", True),
+            (16, 1, 3, 1, "Confirmed", True), (17, 1, 35, 0, "Scheduled", True), (18, 1, 7, 0, "Scheduled", False),
+            (19, 2, 2, 1, "Confirmed", True), (20, 2, 25, 0, "Scheduled", True), (21, 3, 14, 1, "Scheduled", True),
+            (22, 3, 50, 0, "Scheduled", True), (23, 4, 8, 1, "Scheduled", False), (24, 5, 21, 0, "Scheduled", True),
+            (25, 6, 60, 0, "Scheduled", True), (26, 7, 10, 1, "Scheduled", False), (27, 8, 30, 0, "Scheduled", True),
+            (28, 9, 16, 1, "Scheduled", False),
+            (2, 12, 4, 1, "Scheduled", True), (4, 14, 6, 1, "Scheduled", True),   # repeat visits keep the same identity
         ]
         inserted = 0
-        for i, (g, age, nb, sch, hyp, dia, alc, hand, before, ahead, status) in enumerate(recipes, 1):
-            appointment = today + timedelta(days=ahead)
-            scheduled = appointment - timedelta(days=before)
-            values = derive_features(g, age, nb, sch, hyp, dia, alc, hand, scheduled, appointment)
-            self.add_appointment(f"DEMO-SEED-{i:02d}", values, scorer(values), scheduled, appointment, status)
+        for number, offset, advance, sms, status, assessed in recipes:
+            patient = patients[f"PT-{1000 + number}"]
+            appointment = today + timedelta(days=offset)
+            scheduled = appointment - timedelta(days=advance)
+            values = derive_features(patient["gender"], patient["age"], patient["neighbourhood"], patient["scholarship"],
+                                     patient["hypertension"], patient["diabetes"], patient["alcoholism"],
+                                     patient["handicap"], scheduled, appointment)
+            result = scorer(values) if assessed else None
+            self.add_appointment(self.next_reference(), values, result, scheduled, appointment, status,
+                                 patient_id=patient["patient_id"], sms_received=sms, is_sample=1)
             inserted += 1
         return inserted

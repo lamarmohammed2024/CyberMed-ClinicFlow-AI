@@ -15,4 +15,4 @@ Set the Streamlit app back to branch `main`, main file `app/app.py`, **Python 3.
 
 ## 4. Verify (about 10 minutes)
 Both logins, orange demo banner on every page, one prediction -> save -> status change -> CSV export, "Show explanation" shows a table,
-admin pages open, Model Performance shows 62.36% / 73.65% / 37.75%, then reboot once and confirm a clean start.
+admin pages open, Prediction Model shows 62.36% / 73.65% / 37.75%, then reboot once and confirm a clean start.
