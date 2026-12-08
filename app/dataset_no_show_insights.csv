@@ -1,0 +1,15 @@
+dimension,group,records,no_show_rate_percent
+Lead time,Same Day,38562,4.647062
+Lead time,1–7 days,32185,24.147895
+Lead time,8–30 days,29396,31.722003
+Lead time,31–60 days,8283,34.154292
+Lead time,61–90 days,1878,28.753994
+Lead time,Over 90 days,217,25.806452
+SMS received,No SMS,75039,16.697984
+SMS received,SMS received,35482,27.574545
+Age group,0–18,28865,21.985103
+Age group,19–30,16763,24.703215
+Age group,31–45,21953,21.368378
+Age group,46–60,23179,17.822167
+Age group,61–75,14370,14.864301
+Age group,76+,5391,16.119458
